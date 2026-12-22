@@ -112,10 +112,10 @@ FACTS = {
     "NWS_Alerts": ("The continental US", "nws", None, None, None, "Every 30 minutes", "Watches, warnings and advisories from the US National Weather Service."),
     "WMO_Alerts": ("Countries that share alerts with the WMO or MeteoAlarm", "wmo", None, None, None, "Every hour", "Official alerts from weather services around the world."),
     "LibreWXR": ("Worldwide, where radar or satellite data exist", "world", "0.04° (about 4 km)", "90 minutes", "10 minutes", "Every 10 minutes", "A worldwide radar picture and its short forecast, for minute-by-minute precipitation."),
-    "RRFS": (CONUS, "hrrr", "3 km", "18 hours", "1 hour", "Every hour", f"NOAA's next-generation high-resolution model. {RRFS_NOTE}"),
+    "RRFS": (CONUS, "hrrr", "3 km", "18 hours", "1 hour", "Every 3 hours", f"NOAA's next-generation high-resolution model. {RRFS_NOTE}"),
     "RRFS_6H": (CONUS, "hrrr", "3 km", "83 hours", "1 hour", "Every 6 hours", f"RRFS's longer runs, for hours 18 to 83. {RRFS_NOTE}"),
     "RRFS_SubH": (CONUS, "hrrr", "3 km", "5 hours", "15 minutes", "Every hour", f"RRFS in 15-minute steps. {RRFS_NOTE}"),
-    "RRFS_NA": ("North America", "rrfs_na", "13 km", "18 hours", "1 hour", "Every hour", f"RRFS for the whole continent. {RRFS_NOTE}"),
+    "RRFS_NA": ("North America", "rrfs_na", "13 km", "18 hours", "1 hour", "Every 6 hours", f"RRFS for the whole continent. {RRFS_NOTE}"),
     "RRFS_NA_6H": ("North America", "rrfs_na", "13 km", "83 hours", "1 hour", "Every 6 hours", f"RRFS's longer runs for the whole continent. {RRFS_NOTE}"),
 }
 
