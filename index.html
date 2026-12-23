@@ -107,6 +107,7 @@ h3 { font: 700 1rem/1.3 var(--type); color: var(--muted); }
 .strip i { position: absolute; top: 0; bottom: 0; min-width: 3px; }
 .s-current { background: var(--good-soft); min-width: 0 !important; } .s-late { background: var(--warn); } .s-failed { background: var(--bad); }
 .s-attempt { background: repeating-linear-gradient(135deg, var(--bad) 0 2px, var(--track) 2px 5px); }
+.s-skipped { background: var(--ink); width: 3px; }
 .s-unknown, .s-paused { background: var(--idle); } .s-no_data { display: none; }
 .legend { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; font-size: .875rem; color: var(--muted); padding: 0; list-style: none; }
 .legend li { display: flex; align-items: center; gap: .4rem; }
@@ -134,6 +135,9 @@ h3 { font: 700 1rem/1.3 var(--type); color: var(--muted); }
 footer { margin-top: 3.5rem; padding-block: 1.75rem 2.5rem; background: var(--deep); border-top: 1px solid var(--line); color: var(--muted); font-size: .9375rem; }
 footer .wrap { display: grid; gap: .5rem; }
 footer p { max-width: 70ch; }
+.terms { margin: 0; display: grid; gap: .3rem; max-width: 80ch; }
+.terms div { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 0 1rem; }
+.terms dt { color: var(--ink); font-weight: 600; } .terms dd { margin: 0; }
 
 @media (max-width: 40rem) {
   .row { grid-template-columns: minmax(0, 1fr) auto; }
@@ -188,7 +192,15 @@ footer p { max-width: 70ch; }
   </main>
 
   <footer><div class="wrap">
-    <p>“Provider” means the weather agency hasn’t posted complete files yet. “Pirate Weather” means the problem is on our side. If the evidence doesn’t settle it, it says “investigating”.</p>
+    <dl class="terms">
+      <div><dt>Late</dt><dd>The next update is overdue. It may be waiting for the provider, or for our next scheduled check.</dd></div>
+      <div><dt>Failed</dt><dd>The update is overdue, and our last attempt to process it ended in an error.</dd></div>
+      <div><dt>Skipped</dt><dd>A run was never published, because a newer one was ready by the next check.</dd></div>
+      <div><dt>Attempt failed</dt><dd>From before this page began recording: a processing job failed. The data may still have been on time.</dd></div>
+      <div><dt>Provider</dt><dd>The weather agency hasn’t posted complete files yet.</dd></div>
+      <div><dt>Pirate Weather</dt><dd>The problem is on our side.</dd></div>
+      <div><dt>Investigating</dt><dd>The cause isn’t clear yet.</dd></div>
+    </dl>
     <p>Forecasts keep working when one model is late: they use its previous run, or another model.</p>
     <p>For uptime measured from outside, see <a href="https://pirateweather.xitoring.io/">Xitoring</a>. Coastlines and borders: Natural Earth.</p>
   </div></footer>
@@ -250,6 +262,17 @@ function headline(status) {
   return `${problems.length} feeds need attention`;
 }
 
+/* The status in words, naming the run when the feed says which one it is about */
+function explain(row) {
+  const run = row.new_run ? `${runName(row.new_run)} run` : null;
+  if (run && row.code === "waiting") return `The provider posted the ${run} late, after our last check.`;
+  if (run && row.code === "processing_late") return `Processing the ${run} now.`;
+  if (run && row.code === "processing") return `Processing the ${run}.`;
+  if (run && row.code === "not_picked_up") return `The ${run} is available but hasn’t been processed yet.`;
+  if (run && row.code === "provider_incomplete") return `The provider’s ${run} is missing files.`;
+  return row.reason;
+}
+
 function problemFacts(row) {
   const facts = [];
   if (row.run) facts.push(`Using the ${runName(row.run)} run.`);
@@ -279,7 +302,7 @@ function renderNow(status, now) {
     const facts = problemFacts(row);
     return el("li", `is-${row.status}`,
       el("div", "who", modelLink(row), el("small", "", row.provider)),
-      el("div", "why", row.reason, el("small", "", facts.join(" "))),
+      el("div", "why", explain(row), el("small", "", facts.join(" "))),
       el("div", "", stateMark(row.status), row.cause ? el("small", "", CAUSE_LABEL[row.cause]) : null));
   }));
 
@@ -351,6 +374,12 @@ function weekStrip(row, history, now) {
       piece.title = text; problems.push({from, row, text});
     }
   });
+  for (const [noticed, run] of (history.skipped || {})[row.key] || []) {
+    if (noticed <= now - WEEK) continue;
+    const text = `Skipped the ${runName(run)} run: a newer one replaced it before it was processed`;
+    const mark = el("i", "s-skipped"); mark.style.left = `${weekPercent(noticed, now)}%`; mark.title = text;
+    strip.append(mark); problems.push({from: noticed, row, text});
+  }
   strip.setAttribute("role", "img");
   strip.setAttribute("aria-label", problems.length ? `${problems.length} in the last 7 days, listed below` : "No problems recorded");
   return {strip, problems};
@@ -366,7 +395,7 @@ function renderWeek(status, history, now) {
   $("strips").replaceChildren(el("div", "scale", el("span"), dayScale(now)), ...rows);
 
   const attempts = Object.values(history.items).some((changes) => changes.some(([, code]) => code === "job_failed"));
-  $("legend").replaceChildren(...[["current", "Up to date"], ["late", "Late"], ["failed", "Failed"], ...(attempts ? [["attempt", "Attempt failed"]] : [])]
+  $("legend").replaceChildren(...[["current", "Up to date"], ["late", "Late"], ["failed", "Failed"], ["skipped", "Skipped"], ...(attempts ? [["attempt", "Attempt failed"]] : [])]
     .map(([style, text]) => el("li", "", el("i", `s-${style}`), text)),
     el("li", "", `Blank: not recorded. Recording began ${dayClock(history.since)}.`));
   problems.sort((a, b) => b.from - a.from);
@@ -407,7 +436,7 @@ function modelPage(row, history, now, info) {
   return [
     el("div", "model-head", el("p", "", back), el("h2", "", row.name), el("p", "", model.about)),
     el("section", `model-now is-${row.status}`, stateMark(row.status),
-      el("p", "", [problem && row.cause ? `${CAUSE_LABEL[row.cause]}: ` : "", row.reason, problem ? " " + problemFacts(row).join(" ") : ""].join("")), cycleTrack(row, now)),
+      el("p", "", [problem && row.cause ? `${CAUSE_LABEL[row.cause]}: ` : "", explain(row), problem ? " " + problemFacts(row).join(" ") : ""].join("")), cycleTrack(row, now)),
     el("div", "model-body", el("section", "", el("h3", "", "Area covered"), areaMap(info.maps[model.map], row.name)), el("section", "", el("h3", "", "About this feed"), facts)),
     variables.length ? el("section", "", el("h3", "", "What Pirate Weather uses from it"), el("div", "variables",
       ...variables.map(([group, labels]) => el("div", "", el("h4", "", group), el("ul", "", ...labels.map((label) => el("li", "", label))))))) : null,
