@@ -109,7 +109,7 @@ FACTS = {
     "RAQDPS": ("North America", "raqdps", "10 km", "72 hours", "1 hour", "Every 12 hours", "Environment Canada's air quality forecast."),
     "RDAQA": ("North America", "raqdps", "10 km", "Current conditions and the past 48 hours", "1 hour", "Every hour", "Environment Canada's analysis of current air quality."),
     "SILAM": ("Worldwide", "world", "0.2° (about 22 km)", "7 days", "1 hour", "Every day", "The Finnish Meteorological Institute's air quality forecast. Posted about 37 hours after its run time, so its run always looks a day old."),
-    "NWS_Alerts": ("The continental US", "nws", None, None, None, "Every 30 minutes", "Watches, warnings and advisories from the US National Weather Service."),
+    "NWS_Alerts": ("The continental US", "nws", None, None, None, "Every 10 minutes", "Watches, warnings and advisories from the US National Weather Service."),
     "WMO_Alerts": ("Countries that share alerts with the WMO or MeteoAlarm", "wmo", None, None, None, "Every hour", "Official alerts from weather services around the world."),
     "LibreWXR": ("Worldwide, where radar or satellite data exist", "world", "0.04° (about 4 km)", "90 minutes", "10 minutes", "Every 10 minutes", "A worldwide radar picture and its short forecast, for minute-by-minute precipitation."),
     "RRFS": (CONUS, "hrrr", "3 km", "18 hours", "1 hour", "Every 3 hours", f"NOAA's next-generation high-resolution model. {RRFS_NOTE}"),
